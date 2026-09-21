@@ -6,22 +6,10 @@ import { tierChipClass, getTierStatus } from "@/lib/tiers";
 import TierShield from "@/components/icons/TierShield";
 import { getFamilyTimezone } from "@/lib/families";
 import { todayStrInTimezone } from "@/lib/chores/calendarDates";
-import MarkCompleteButton from "./chores/MarkCompleteButton";
+import OngoingChoresSection from "./OngoingChoresSection";
 
 const ONGOING_STATUSES = ["assigned", "accepted", "unverified", "incomplete"];
 const COMPLETED_STATUSES = ["verified_complete", "verified_partially_complete"];
-// Only these (not "unverified", which is already submitted and just
-// awaiting review) are eligible for a parent to record on the child's
-// behalf — same eligibility as the Ongoing Chores tab's Mark Complete
-// button (see markCompleteByParent).
-const MARK_COMPLETE_ELIGIBLE_STATUSES = ["assigned", "accepted", "incomplete"];
-
-const STATUS_LABELS: Record<string, string> = {
-  assigned: "Assigned",
-  accepted: "Accepted",
-  unverified: "Awaiting review",
-  incomplete: "Incomplete",
-};
 
 export default async function ParentDashboardPage() {
   const supabase = await createClient();
@@ -74,12 +62,15 @@ export default async function ParentDashboardPage() {
       supabase
         .from("chore_assignments")
         .select(
-          `id, status, chore_instances ( scheduled_date, chores ( name ) ), children ( nickname, username, accent_colour, is_parent_managed )`
+          `id, status, child_id, chore_instances ( scheduled_date, chores ( name ) ), children ( nickname, username, accent_colour, is_parent_managed )`
         )
         .in("status", ONGOING_STATUSES)
         .is("hidden_by_break_id", null)
         .order("created_at", { ascending: false })
-        .limit(10),
+        // Raised from 10 now that this list can be filtered by child — a
+        // low cap taken before filtering could otherwise starve a child
+        // whose chores just aren't among the family's most recent overall.
+        .limit(30),
       childIds.length
         ? supabase.from("child_streaks").select("child_id, current_streak_days").in("child_id", childIds)
         : Promise.resolve({ data: [] as { child_id: string; current_streak_days: number }[] }),
@@ -114,11 +105,18 @@ export default async function ParentDashboardPage() {
       status: row.status,
       date: instance?.scheduled_date ?? "",
       choreName: chore?.name ?? "Chore",
+      childId: row.child_id,
       childLabel: child?.nickname || child?.username || "Child",
       colour: child?.accent_colour ?? "neutral",
       isParentManaged: child?.is_parent_managed ?? false,
     };
   });
+
+  const familyChildrenForFilter = (children ?? []).map((c) => ({
+    id: c.id,
+    label: c.nickname || c.username || "Unnamed child",
+    colour: c.accent_colour ?? "neutral",
+  }));
 
   return (
     <main className="mx-auto flex min-h-[calc(100vh-65px)] max-w-3xl flex-col gap-8 px-6 py-10">
@@ -196,50 +194,11 @@ export default async function ParentDashboardPage() {
         )}
       </section>
 
-      <section>
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-medium text-calm-green">Chores Currently Ongoing</h2>
-          <Link href="/parent/dashboard/calendar" className="text-sm text-calm-green underline">
-            View Calendar
-          </Link>
-        </div>
-        {ongoingChores.length > 0 ? (
-          <ul className="flex flex-col gap-2">
-            {ongoingChores.map((c) => {
-              // Past-due, still-unsubmitted, and not a Parent-Managed child
-              // (who already has their own Manage-tab Mark Done flow) — lets
-              // a parent record it here too, without opening the Chores tab.
-              const canMarkComplete =
-                !!c.date &&
-                c.date < today &&
-                MARK_COMPLETE_ELIGIBLE_STATUSES.includes(c.status) &&
-                !c.isParentManaged;
-              return (
-                <li
-                  key={c.id}
-                  className="flex items-center justify-between rounded-lg border border-calm-green/20 bg-white px-4 py-3"
-                >
-                  <div>
-                    <p className="font-medium">{c.choreName}</p>
-                    <p className="text-sm text-calm-text/60">
-                      {c.childLabel}
-                      {c.date ? ` · ${c.date}` : ""}
-                    </p>
-                  </div>
-                  <div className="flex flex-col items-end gap-1">
-                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${pillClass(c.colour)}`}>
-                      {STATUS_LABELS[c.status] ?? c.status}
-                    </span>
-                    {canMarkComplete && <MarkCompleteButton assignmentId={c.id} />}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className="text-sm text-calm-text/60">Nothing ongoing right now.</p>
-        )}
-      </section>
+      <OngoingChoresSection
+        ongoingChores={ongoingChores}
+        familyChildren={familyChildrenForFilter}
+        today={today}
+      />
     </main>
   );
 }
