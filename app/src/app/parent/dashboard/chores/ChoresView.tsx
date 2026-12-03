@@ -36,6 +36,7 @@ export type ChoreRow = {
   status: string;
   assignment_type: string;
   requires_proof: boolean;
+  photo_guidance: string | null;
   recurrence_type: string;
   instances: ChoreInstanceSummary[];
 };
@@ -425,7 +426,12 @@ export default function ChoresView({
                   </div>
                   <button
                     onClick={() =>
-                      openCreate({ name: idea.name, info: "", points: idea.points })
+                      openCreate({
+                        name: idea.name,
+                        info: "",
+                        points: idea.points,
+                        photoGuidance: idea.photoGuidance ?? "",
+                      })
                     }
                     className="rounded-lg border border-calm-green px-3 py-1.5 text-sm font-medium text-calm-green hover:bg-calm-greenLight"
                   >
@@ -521,6 +527,7 @@ export default function ChoresView({
               points: c.points,
               assignmentType: c.assignment_type,
               requiresProof: c.requires_proof,
+              photoGuidance: c.photo_guidance ?? "",
             });
           }}
         />

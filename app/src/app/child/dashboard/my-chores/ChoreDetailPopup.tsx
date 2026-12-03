@@ -240,6 +240,7 @@ export default function ChoreDetailPopup({
             <input type="hidden" name="assignmentId" value={chore.assignmentId} />
             <LiveCameraCapture
               name="photo"
+              guidance={chore.photoGuidance}
               label={chore.requiresProof ? "Take a photo (proof required)" : "Take a photo (optional)"}
             />
 

@@ -242,7 +242,19 @@ export default function ChoreDetailPopup({
                 <input type="checkbox" name="requiresProof" defaultChecked={chore.requires_proof} />
                 Requires photo proof
               </label>
-              {editState?.error && <p className="text-sm text-red-600">{editState.error}</p>}
+              <div>
+                <label className="mb-1 block text-xs font-medium text-calm-text/60">
+                  What should the photo show? (optional)
+                </label>
+                <textarea
+                  name="photoGuidance"
+                  defaultValue={chore.photo_guidance ?? ""}
+                  rows={2}
+                  placeholder="e.g. Step back so the whole bed is in the photo."
+                  className="w-full rounded-lg border border-calm-green/30 px-3 py-2 text-sm"
+                />
+              </div>
+              {editState?.error &&<p className="text-sm text-red-600">{editState.error}</p>}
               <div className="flex items-center gap-2">
                 <button
                   type="submit"

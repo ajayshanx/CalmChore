@@ -20,7 +20,7 @@ export default async function MyChoresPage() {
       `id, status, accepted_at, submitted_at, validated_at, awarded_points, incomplete_reason,
        chore_instances (
          id, scheduled_date, scheduled_time, deadline_at, points,
-         chores ( id, name, info, requires_proof )
+         chores ( id, name, info, requires_proof, photo_guidance )
        )`
     )
     .eq("child_id", session.childId)
@@ -61,6 +61,7 @@ export default async function MyChoresPage() {
       choreName: chore?.name ?? "Chore",
       choreInfo: chore?.info ?? null,
       requiresProof: chore?.requires_proof ?? false,
+      photoGuidance: chore?.photo_guidance ?? null,
       events: eventsByAssignment.get(row.id) ?? [],
     };
   });

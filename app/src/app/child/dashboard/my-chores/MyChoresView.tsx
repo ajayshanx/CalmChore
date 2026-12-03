@@ -31,6 +31,7 @@ export type MyChoreRow = {
   choreName: string;
   choreInfo: string | null;
   requiresProof: boolean;
+  photoGuidance: string | null;
   events: MyChoreEvent[];
 };
 

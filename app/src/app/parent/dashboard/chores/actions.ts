@@ -18,6 +18,7 @@ export async function createChore(_prevState: unknown, formData: FormData) {
   const info = String(formData.get("info") || "").trim();
   const points = Number(formData.get("points") || 0);
   const requiresProof = formData.get("requiresProof") === "on";
+  const photoGuidance = String(formData.get("photoGuidance") || "").trim();
   const assignmentType = String(formData.get("assignmentType") || "single");
   const recurrenceType = String(formData.get("recurrenceType") || "none") as RecurrenceType;
   const startDate = String(formData.get("startDate") || "");
@@ -82,6 +83,7 @@ export async function createChore(_prevState: unknown, formData: FormData) {
       info: info || null,
       points,
       requires_proof: requiresProof,
+      photo_guidance: photoGuidance || null,
       assignment_type: assignmentType,
       recurrence_type: recurrenceType,
       recurrence_end_date: recurrenceEndDate || null,
@@ -203,6 +205,7 @@ export async function updateChore(_prevState: unknown, formData: FormData) {
   const info = String(formData.get("info") || "").trim();
   const points = Number(formData.get("points") || 0);
   const requiresProof = formData.get("requiresProof") === "on";
+  const photoGuidance = String(formData.get("photoGuidance") || "").trim();
   const assignmentType = String(formData.get("assignmentType") || "single");
   const status = String(formData.get("status") || "active");
 
@@ -237,6 +240,7 @@ export async function updateChore(_prevState: unknown, formData: FormData) {
       info: info || null,
       points,
       requires_proof: requiresProof,
+      photo_guidance: photoGuidance || null,
       assignment_type: assignmentType,
       status,
     })

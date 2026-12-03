@@ -12,12 +12,25 @@ const JPEG_QUALITY = 0.8;
 // browser hint and, on many phones, still offers the photo library.
 // The captured frame is attached to a hidden file input so it posts with the
 // surrounding <form> under `name` exactly like the old input did.
+// Shown when a chore has no parent-written guidance. Aimed at photos that can
+// actually be checked: the finished result, not evidence of effort.
+const GENERIC_TIPS = [
+  "Show the finished result, not just the tools.",
+  "Get the whole area in the frame.",
+  "Use good light.",
+  "Keep faces out of the picture.",
+];
+
 export default function LiveCameraCapture({
   name = "photo",
   label,
+  guidance,
 }: {
   name?: string;
   label: string;
+  // What this chore's photo should show (chores.photo_guidance). Shown after
+  // the photo is taken, before the child confirms it.
+  guidance?: string | null;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -27,6 +40,9 @@ export default function LiveCameraCapture({
   const [open, setOpen] = useState(false);
   const [starting, setStarting] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  // The photo only attaches to the form once the child taps "Use this photo".
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const stopStream = useCallback(() => {
@@ -100,11 +116,8 @@ export default function LiveCameraCapture({
           return;
         }
         const file = new File([blob], `${LIVE_CAPTURE_PREFIX}${Date.now()}.jpg`, { type: "image/jpeg" });
-        if (inputRef.current) {
-          const dt = new DataTransfer();
-          dt.items.add(file);
-          inputRef.current.files = dt.files;
-        }
+        setPendingFile(file);
+        setConfirmed(false);
         setPreviewUrl(URL.createObjectURL(blob));
         stopStream();
         setOpen(false);
@@ -119,8 +132,18 @@ export default function LiveCameraCapture({
     setOpen(false);
   }
 
+  function usePhoto() {
+    if (!pendingFile || !inputRef.current) return;
+    const dt = new DataTransfer();
+    dt.items.add(pendingFile);
+    inputRef.current.files = dt.files;
+    setConfirmed(true);
+  }
+
   function retake() {
     if (inputRef.current) inputRef.current.value = "";
+    setPendingFile(null);
+    setConfirmed(false);
     setPreviewUrl(null);
     void openCamera();
   }
@@ -162,9 +185,44 @@ export default function LiveCameraCapture({
         <div className="flex flex-col gap-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={previewUrl} alt="Captured proof" className="w-full rounded-lg" />
-          <button type="button" onClick={retake} className="self-start text-sm text-calm-text/60 underline">
-            Retake
-          </button>
+
+          <div className="rounded-lg bg-calm-greenLight px-3 py-2 text-sm text-calm-text/80">
+            {guidance?.trim() ? (
+              <>
+                <p className="font-medium text-calm-green">Does your photo show this?</p>
+                <p>{guidance.trim()}</p>
+              </>
+            ) : (
+              <>
+                <p className="font-medium text-calm-green">Check your photo:</p>
+                <ul className="list-disc pl-5">
+                  {GENERIC_TIPS.map((tip) => (
+                    <li key={tip}>{tip}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+
+          {confirmed ? (
+            <p className="text-sm font-medium text-emerald-700">✓ Photo attached</p>
+          ) : (
+            <p className="text-xs text-calm-text/60">Tap &ldquo;Use this photo&rdquo; to attach it.</p>
+          )}
+          <div className="flex items-center gap-3">
+            {!confirmed && (
+              <button
+                type="button"
+                onClick={usePhoto}
+                className="rounded-xl bg-calm-green px-4 py-2 text-sm font-medium text-white"
+              >
+                Use this photo
+              </button>
+            )}
+            <button type="button" onClick={retake} className="text-sm text-calm-text/60 underline">
+              Retake
+            </button>
+          </div>
         </div>
       )}
 

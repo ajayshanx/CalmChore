@@ -12,6 +12,7 @@ export type ChorePrefill = {
   points: number;
   assignmentType?: string;
   requiresProof?: boolean;
+  photoGuidance?: string;
 };
 
 export default function CreateChoreForm({
@@ -107,6 +108,17 @@ export default function CreateChoreForm({
           className="h-4 w-4"
         />
         Requires photo proof
+      </label>
+
+      <label className="flex flex-col gap-1.5">
+        <span className="text-sm font-medium text-calm-text/70">What should the photo show? (optional)</span>
+        <textarea
+          name="photoGuidance"
+          defaultValue={prefill?.photoGuidance}
+          rows={2}
+          placeholder="e.g. Step back so the whole bed is in the photo, sheet smooth and pillow in place."
+          className="rounded-lg border border-calm-green/30 px-4 py-3 text-sm"
+        />
       </label>
 
       <div>

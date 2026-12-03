@@ -14,10 +14,31 @@ export type ExampleChore = {
   ageGroup: AgeGroup;
   minutes: number;
   points: number;
+  // Suggested "what should the photo show" line — pre-fills the chore's
+  // photo guidance when a parent adds the example. Result-focused: what a
+  // finished chore looks like, not evidence of effort.
+  photoGuidance?: string;
+};
+
+// Suggested photo guidance for the examples where a photo is easy to judge.
+const PHOTO_GUIDANCE: Record<string, string> = {
+  "Make bed": "Step back so the whole bed is in the photo, with the sheet smooth and the pillow in place.",
+  "Set and clear the table": "Show the whole table, either set neatly or cleared and wiped.",
+  "Pick up toys and books": "Show the whole floor area clear of toys and books.",
+  "Put clothes away in drawers": "Show the open drawer with the clothes neatly inside.",
+  "Fold laundry": "Show the folded clothes together in a neat pile.",
+  Sweep: "Show the swept floor from a step back, with no crumbs or dirt visible.",
+  Vacuuming: "Show the vacuumed floor from a step back, clear of clutter, with vacuum lines if possible.",
+  "Clean room": "Show the room from the doorway: floor clear, bed made, surfaces tidy.",
+  "Organize toy room": "Show the whole toy room tidy, with toys put away and the floor clear.",
+  "Mop floors": "Show the whole mopped floor from a step back, clean and clear.",
+  "Clean bathroom": "Show the sink, toilet and floor, all clean and clear.",
+  "Wash mirrors": "Show the mirror clean and streak-free.",
+  Dust: "Show the whole dusted surface, clear and clean.",
 };
 
 function chore(name: string, ageGroup: AgeGroup, minutes: number): ExampleChore {
-  return { name, ageGroup, minutes, points: suggestedPoints(minutes) };
+  return { name, ageGroup, minutes, points: suggestedPoints(minutes), photoGuidance: PHOTO_GUIDANCE[name] };
 }
 
 export const EXAMPLE_CHORES: ExampleChore[] = [
