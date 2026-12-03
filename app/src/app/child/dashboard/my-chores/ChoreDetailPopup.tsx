@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect } from "react";
 import { submitChoreProof } from "./actions";
 import type { MyChoreRow } from "./MyChoresView";
 import FaceIcon, { type FaceStatus } from "@/components/icons/FaceIcon";
+import LiveCameraCapture from "@/components/LiveCameraCapture";
 
 const initialState: { error?: string; success?: boolean } = {};
 
@@ -71,8 +72,6 @@ export default function ChoreDetailPopup({
   onClose: () => void;
 }) {
   const [state, formAction, pending] = useActionState(submitChoreProof, initialState);
-  const [fileName, setFileName] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const canSubmit = ["assigned", "accepted", "incomplete"].includes(chore.status);
 
@@ -239,21 +238,10 @@ export default function ChoreDetailPopup({
         {canSubmit && (
           <form action={formAction} className="flex flex-col gap-3 border-t border-calm-green/15 pt-4">
             <input type="hidden" name="assignmentId" value={chore.assignmentId} />
-            <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-medium text-calm-text/70">
-                {chore.requiresProof ? "Take a photo (proof required)" : "Take a photo (optional)"}
-              </span>
-              <input
-                ref={fileInputRef}
-                type="file"
-                name="photo"
-                accept="image/*"
-                capture="environment"
-                onChange={(e) => setFileName(e.target.files?.[0]?.name ?? null)}
-                className="text-sm"
-              />
-              {fileName && <span className="text-xs text-calm-text/50">Selected: {fileName}</span>}
-            </label>
+            <LiveCameraCapture
+              name="photo"
+              label={chore.requiresProof ? "Take a photo (proof required)" : "Take a photo (optional)"}
+            />
 
             {state?.error && <p className="text-sm text-red-600">{state.error}</p>}
 

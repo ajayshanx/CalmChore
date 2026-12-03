@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createServiceClient } from "@/lib/supabase/service";
 import { getChildSession } from "@/lib/childSession";
 import { notifyAllParents } from "@/lib/notifications";
+import { isLiveCaptureFile } from "@/lib/liveCapture";
 
 export async function submitChoreProof(_prevState: unknown, formData: FormData) {
   const assignmentId = String(formData.get("assignmentId") || "");
@@ -42,10 +43,15 @@ export async function submitChoreProof(_prevState: unknown, formData: FormData) 
   if (chore?.requires_proof && (!photo || photo.size === 0)) {
     return { error: "This chore requires a photo before you can submit it." };
   }
+  // Proof must come from the in-app live camera (LiveCameraCapture) — a
+  // photo picked from the gallery/file picker is rejected.
+  if (photo && photo.size > 0 && !isLiveCaptureFile(photo)) {
+    return { error: "Please take the photo with the in-app camera." };
+  }
 
   let proofPhotoUrl: string | null = null;
   if (photo && photo.size > 0) {
-    const ext = photo.type.split("/")[1] || "jpg";
+    const ext = "jpg";
     const path = `${session.familyId}/${assignmentId}-${Date.now()}.${ext}`;
     const buffer = Buffer.from(await photo.arrayBuffer());
     const { error: uploadError } = await supabase.storage
