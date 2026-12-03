@@ -62,6 +62,29 @@ export default function LiveCameraCapture({
     };
   }, [previewUrl]);
 
+  // Attach the stream once the <video> is actually mounted, then play it
+  // when its metadata is ready (calling play() earlier can leave it black).
+  useEffect(() => {
+    if (!open) return;
+    const video = videoRef.current;
+    const stream = streamRef.current;
+    if (!video || !stream) return;
+    video.srcObject = stream;
+    const start = () => {
+      void video.play().catch(() => {
+        setError("Couldn't start the camera preview. Tap Cancel and try again.");
+      });
+    };
+    if (video.readyState >= 1) {
+      start();
+    } else {
+      video.addEventListener("loadedmetadata", start, { once: true });
+    }
+    return () => {
+      video.removeEventListener("loadedmetadata", start);
+    };
+  }, [open]);
+
   async function openCamera() {
     setError(null);
     if (!navigator.mediaDevices?.getUserMedia) {
@@ -83,14 +106,10 @@ export default function LiveCameraCapture({
       });
       streamRef.current = stream;
       setStarting(false);
+      // The <video> doesn't exist until this renders; the effect below
+      // attaches the stream once it does (attaching here raced the render,
+      // which left the preview black on the first open).
       setOpen(true);
-      // The <video> mounts on the next render; attach the stream then.
-      requestAnimationFrame(() => {
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          void videoRef.current.play();
-        }
-      });
     } catch {
       setStarting(false);
       setError("Camera access was blocked. Allow camera permission for this app and try again.");
