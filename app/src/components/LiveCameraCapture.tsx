@@ -25,6 +25,7 @@ export default function LiveCameraCapture({
   const streamRef = useRef<MediaStream | null>(null);
 
   const [open, setOpen] = useState(false);
+  const [starting, setStarting] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -51,12 +52,21 @@ export default function LiveCameraCapture({
       setError("This device or browser can't open the camera here.");
       return;
     }
+    setStarting(true);
     try {
+      // Ask for 720p rather than the device default (often 4K), which starts
+      // noticeably faster and is plenty for a proof photo (output is capped
+      // at 1600px wide anyway).
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: "environment" } },
+        video: {
+          facingMode: { ideal: "environment" },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
         audio: false,
       });
       streamRef.current = stream;
+      setStarting(false);
       setOpen(true);
       // The <video> mounts on the next render; attach the stream then.
       requestAnimationFrame(() => {
@@ -66,6 +76,7 @@ export default function LiveCameraCapture({
         }
       });
     } catch {
+      setStarting(false);
       setError("Camera access was blocked. Allow camera permission for this app and try again.");
     }
   }
@@ -161,9 +172,10 @@ export default function LiveCameraCapture({
         <button
           type="button"
           onClick={openCamera}
-          className="self-start rounded-xl border border-calm-green px-4 py-2 text-sm font-medium text-calm-green"
+          disabled={starting}
+          className="self-start rounded-xl border border-calm-green px-4 py-2 text-sm font-medium text-calm-green disabled:opacity-60"
         >
-          Open camera
+          {starting ? "Starting camera…" : "Open camera"}
         </button>
       )}
 
