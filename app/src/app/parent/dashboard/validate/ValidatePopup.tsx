@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { validateChoreAssignment } from "./actions";
-import type { ValidationRow } from "./ValidateView";
+import { AI_VERDICT_META, type ValidationRow } from "./ValidateView";
 import AwardBadgeForm from "@/components/badges/AwardBadgeForm";
 import FaceIcon from "@/components/icons/FaceIcon";
 
@@ -92,6 +92,19 @@ export default function ValidatePopup({
             <p className="mt-1 text-xs text-calm-text/60">
               This photo is permanently deleted once you select an outcome below.
             </p>
+            {row.aiVerdict && (
+              <div className="mt-2 rounded-lg border border-calm-green/15 px-3 py-2 text-sm">
+                <span
+                  className={`rounded-full px-2 py-0.5 text-xs font-medium ${AI_VERDICT_META[row.aiVerdict].className}`}
+                >
+                  {AI_VERDICT_META[row.aiVerdict].label}
+                </span>
+                {row.aiReason && <p className="mt-1 text-calm-text/80">{row.aiReason}</p>}
+                <p className="mt-1 text-xs text-calm-text/50">
+                  An AI suggestion only &mdash; the decision is yours.
+                </p>
+              </div>
+            )}
           </div>
         )}
         {row.photoUrl && state?.success && (

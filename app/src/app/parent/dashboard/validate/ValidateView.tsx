@@ -16,6 +16,19 @@ export type ValidationRow = {
   deadlineAt: string | null;
   points: number;
   photoUrl: string | null;
+  // Suggest-only AI photo check (see src/lib/photoCheck.ts); null until it
+  // finishes or if there was no photo / no API key.
+  aiVerdict: "looks_done" | "unclear" | "does_not_match" | null;
+  aiReason: string | null;
+};
+
+export const AI_VERDICT_META: Record<
+  NonNullable<ValidationRow["aiVerdict"]>,
+  { label: string; className: string }
+> = {
+  looks_done: { label: "AI: looks done", className: "bg-emerald-100 text-emerald-800" },
+  unclear: { label: "AI: unclear", className: "bg-amber-100 text-amber-800" },
+  does_not_match: { label: "AI: doesn't match", className: "bg-red-100 text-red-800" },
 };
 
 function formatScheduledDate(dateStr: string) {
@@ -67,7 +80,16 @@ export default function ValidateView({
                 onClick={() => setSelected(row)}
                 className="w-full rounded-lg border border-calm-green/20 bg-white px-4 py-3 text-left"
               >
-                <p className="font-medium">{row.choreName}</p>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-medium">{row.choreName}</p>
+                  {row.aiVerdict && (
+                    <span
+                      className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${AI_VERDICT_META[row.aiVerdict].className}`}
+                    >
+                      {AI_VERDICT_META[row.aiVerdict].label}
+                    </span>
+                  )}
+                </div>
                 <p className="text-sm text-calm-text/60">
                   {row.childLabel} · {row.points} pt{row.points === 1 ? "" : "s"}
                   {row.submittedAt ? ` · Submitted ${new Date(row.submittedAt).toLocaleDateString()}` : ""}

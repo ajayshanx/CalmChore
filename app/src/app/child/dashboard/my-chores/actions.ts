@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { checkChorePhoto } from "@/lib/photoCheck";
 import { createServiceClient } from "@/lib/supabase/service";
 import { getChildSession } from "@/lib/childSession";
 import { notifyAllParents } from "@/lib/notifications";
@@ -24,7 +26,7 @@ export async function submitChoreProof(_prevState: unknown, formData: FormData) 
   const { data: assignment } = await supabase
     .from("chore_assignments")
     .select(
-      "id, child_id, status, chore_instances ( chores ( name, family_id, requires_proof ) )"
+      "id, child_id, status, chore_instances ( chores ( name, info, photo_guidance, family_id, requires_proof ) )"
     )
     .eq("id", assignmentId)
     .maybeSingle();
@@ -50,10 +52,12 @@ export async function submitChoreProof(_prevState: unknown, formData: FormData) 
   }
 
   let proofPhotoUrl: string | null = null;
+  let photoBuffer: Buffer | null = null;
   if (photo && photo.size > 0) {
     const ext = "jpg";
     const path = `${session.familyId}/${assignmentId}-${Date.now()}.${ext}`;
     const buffer = Buffer.from(await photo.arrayBuffer());
+    photoBuffer = buffer;
     const { error: uploadError } = await supabase.storage
       .from("chore-proofs")
       .upload(path, buffer, { contentType: photo.type });
@@ -70,11 +74,45 @@ export async function submitChoreProof(_prevState: unknown, formData: FormData) 
       proof_photo_url: proofPhotoUrl,
       submitted_at: new Date().toISOString(),
       incomplete_reason: null,
+      // A resubmission starts fresh — clear any verdict from the old photo.
+      ai_verdict: null,
+      ai_reason: null,
+      ai_checked_at: null,
     })
     .eq("id", assignmentId);
 
   if (error) {
     return { error: error.message };
+  }
+
+  // Suggest-only AI check of the proof photo, run via after() so the child's
+  // submission returns immediately and the function isn't frozen mid-request
+  // (same reason as chore embeddings). Failure/no API key just means no
+  // suggestion shows up for the parent.
+  if (photoBuffer) {
+    const imageBase64 = photoBuffer.toString("base64");
+    const choreName = chore?.name ?? "Chore";
+    const choreInfo = chore?.info ?? null;
+    const photoGuidance = chore?.photo_guidance ?? null;
+    after(async () => {
+      const result = await checkChorePhoto({
+        imageBase64,
+        mediaType: "image/jpeg",
+        choreName,
+        choreInfo,
+        photoGuidance,
+      });
+      if (!result) return;
+      await supabase
+        .from("chore_assignments")
+        .update({
+          ai_verdict: result.verdict,
+          ai_reason: result.reason,
+          ai_checked_at: new Date().toISOString(),
+        })
+        .eq("id", assignmentId)
+        .eq("status", "unverified");
+    });
   }
 
   await supabase

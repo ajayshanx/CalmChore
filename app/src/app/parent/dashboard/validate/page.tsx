@@ -36,7 +36,7 @@ export default async function ValidatePage() {
     supabase
       .from("chore_assignments")
       .select(
-        `id, child_id, submitted_at, proof_photo_url,
+        `id, child_id, submitted_at, proof_photo_url, ai_verdict, ai_reason,
          chore_instances ( id, scheduled_date, deadline_at, points, chores ( name ) ),
          children ( nickname, username )`
       )
@@ -98,6 +98,8 @@ export default async function ValidatePage() {
         deadlineAt: instance?.deadline_at ?? null,
         points: instance?.points ?? 0,
         photoUrl,
+        aiVerdict: (row.ai_verdict as ValidationRow["aiVerdict"]) ?? null,
+        aiReason: row.ai_reason ?? null,
       };
     })
   );
